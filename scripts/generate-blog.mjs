@@ -457,16 +457,29 @@ function qualityCheck(article, keyword, hasBars) {
 
   const kwLower = keyword.toLowerCase()
   const contentLower = article.content.toLowerCase()
-  // Kata kolokial/generik yang tidak boleh jadi kata kunci utama (model sering menggantinya
-  // dengan padanan formal, mis. "bikin" -> "membuat").
+  // Kata kolokial/generik/pengisi yang tidak boleh jadi kata kunci utama (model sering menggantinya
+  // dengan padanan formal, mis. "bikin" -> "membuat", atau tidak memakainya sama sekali, mis. "seputar").
   const stopWords = new Set([
     'tips', 'cara', 'apa', 'itu', 'di', 'dan', 'yang', 'untuk', 'tentang', 'panduan', 'rekomendasi', 'daftar', 'list',
     'bikin', 'buat', 'membuat', 'pembuatan', 'resep', 'terbaik', 'murah', 'dekat', 'dengan', 'bagaimana', 'kenapa',
     'mengapa', 'apakah', 'lengkap', 'terbukti', 'berhasil', 'pakai', 'bahan', 'enak', 'nongkrong', 'vs',
+    'seputar', 'sekitar', 'mengenai', 'soal', 'faq', 'paling', 'dicari', 'tahun', 'dari', 'atau', 'bisa',
+    // Nama tempat hampir selalu muncul berkali-kali, jadi tidak membuktikan artikel membahas topiknya.
+    'indonesia', 'jakarta', 'bandung', 'bali',
   ])
-  const meaningfulWord = kwLower.split(' ').find(w => w.length > 3 && !stopWords.has(w)) || kwLower.split(' ')[0]
-  const kwOccurrences = (contentLower.match(new RegExp(meaningfulWord, 'g')) || []).length
-  if (kwOccurrences < 3) errors.push(`Keyword "${meaningfulWord}" appears only ${kwOccurrences}× (min 3)`)
+  // Cek semua kata bermakna di keyword, bukan cuma kata pertama. Cukup satu yang muncul >= 3×,
+  // supaya artikel bagus tidak dibuang hanya karena model memakai sinonim untuk satu kata.
+  const escapeRegex = w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const kwWords = kwLower.split(/\s+/).filter(Boolean)
+  const candidates = kwWords.filter(w => w.length > 3 && !stopWords.has(w))
+  if (candidates.length === 0) candidates.push(kwWords[0])
+  const counts = candidates.map(w => ({ w, n: (contentLower.match(new RegExp(escapeRegex(w), 'g')) || []).length }))
+  const best = counts.reduce((a, b) => (b.n > a.n ? b : a))
+  if (best.n < 3) {
+    errors.push(`Keyword terms appear too rarely (min 3×): ${counts.map(c => `"${c.w}" ${c.n}×`).join(', ')}`)
+  } else {
+    console.log(`  Keyword term "${best.w}" appears ${best.n}×`)
+  }
 
   if (!article.content.includes(`${SITE_URL}${BAR_PATH}`)) {
     if (hasBars) {
