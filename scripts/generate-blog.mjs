@@ -193,6 +193,7 @@ async function getRelevantBars(keyword, supabase) {
   let cityFilter = '%bandung%'
   if (kw.includes('jakarta') || kw.includes('jkt')) cityFilter = '%jakarta%'
   else if (kw.includes('bali') || kw.includes('seminyak') || kw.includes('canggu') || kw.includes('ubud')) cityFilter = '%bali%'
+  else if (kw.includes('medan')) cityFilter = '%medan%'
 
   let barIds = null
 
