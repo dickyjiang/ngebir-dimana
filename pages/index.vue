@@ -107,6 +107,12 @@ const { fetchLatestPosts } = useBlog()
 
 const isShowingFallback = ref(false)
 
+// City links are rendered on the server so crawlers can follow them to every bar
+const { data: barCitiesData } = await useAsyncData('home-bar-cities', () =>
+  $fetch('/api/bar-cities', { headers: useRequestHeaders(['cookie']) }).catch(() => ({ cities: [] })),
+)
+const barCities = computed(() => barCitiesData.value?.cities || [])
+
 async function fetchNewCafes() {
   loadingNewCafes.value = true
   try {
@@ -433,6 +439,11 @@ onMounted(async () => {
   <!-- @budi slot untuk cafe terbaru - kalau banyak akan animated slide -->
   <section id="new-cafes" class="my-4">
     <NewCafesList :cafes="newCafes" :loading="loadingNewCafes" />
+  </section>
+
+  <!-- Crawlable links to every city page -->
+  <section id="bar-cities" class="my-4 px-4 sm:max-w-[98%] mx-auto">
+    <CityLinks :cities="barCities" title="Cari bar per kota" />
   </section>
 
   <!-- Artikel & Tips — 3 latest blog posts -->

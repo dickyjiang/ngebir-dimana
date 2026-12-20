@@ -100,7 +100,7 @@
               @click="handleCafeClick(cafe)"
             >
               <NuxtImg
-                :alt="`${cafe.name} - cafe di ${cafe.city}`"
+                :alt="`${cafe.name} - bar di ${cafe.city}`"
                 class="w-full h-48 object-cover mb-4"
                 :src="cafe.photo"
                 placeholder="/img/noimg.webp"
