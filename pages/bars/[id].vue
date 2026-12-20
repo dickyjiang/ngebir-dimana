@@ -189,6 +189,24 @@
       </div>
     </div>
     <div v-else class="text-center text-gray-500">Bar not found.</div>
+
+    <!-- Crawlable links to nearby bars and the city page -->
+    <section v-if="cityInfo" id="bars-in-city" class="mt-10 pt-6 border-t border-gray-300">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-semibold text-gray-800">Bar lain di {{ cityInfo.city.name }}</h2>
+        <NuxtLink :to="`/bar-di/${cityInfo.city.slug}`" class="text-sm text-gray-500 hover:text-gray-800 hover:underline">
+          Lihat semua {{ cityInfo.city.count }} bar →
+        </NuxtLink>
+      </div>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mb-6">
+        <li v-for="bar in otherBars" :key="bar.id">
+          <NuxtLink :to="`/bars/${bar.slug_name}`" class="block rounded-md border px-3 py-2 text-sm text-gray-800 hover:shadow-md hover:border-gray-300">
+            {{ bar.name }}
+          </NuxtLink>
+        </li>
+      </ul>
+      <CityLinks :cities="cityInfo.otherCities" title="Bar di kota lain" />
+    </section>
   </div>
   <!-- Image Modal -->
   <Teleport to="body">
@@ -304,6 +322,17 @@ if (!cafe.value || !cafe.value.data) {
 
 // SEO — synchronous so tags are in the initial SSR HTML
 const cafeData = cafe.value.data
+
+// Other bars in the same city, rendered on the server so crawlers can follow them
+const cityKey = citySlug(String(cafeData.city || ''))
+const { data: cityInfo } = await useAsyncData(`bar-city-${cityKey}`, () =>
+  cityKey
+    ? $fetch(`/api/bar-cities/${cityKey}`, { headers: useRequestHeaders(['cookie']) }).catch(() => null)
+    : Promise.resolve(null),
+)
+const otherBars = computed(() =>
+  (cityInfo.value?.bars || []).filter((b) => b.slug_name !== route.params.id).slice(0, 12),
+)
 const slug = route.params.id
 const canonicalUrl = `https://ngebir.di-mana.com/bars/${slug}`
 const metaDescription = buildBarMetaDescription(

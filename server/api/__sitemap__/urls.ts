@@ -1,3 +1,5 @@
+import { citySlug } from '../../../utils/citySlug'
+
 /**
  * Dynamic sitemap URL source for @nuxtjs/sitemap.
  * Generates URLs for all public pages: static pages, cafes, blogs, cities, and features.
@@ -68,12 +70,20 @@ export default defineEventHandler(async () => {
   }
   console.log('[Sitemap DEBUG] cafe results count:', cafeData.length)
 
-  const [blogRes] = await Promise.allSettled([
+  const [blogRes, cityRes] = await Promise.allSettled([
     fetchAll<{ slug: string; published_at: string | null }>(
       `${supabaseUrl}/rest/v1/blogs?select=slug,published_at&is_published=eq.true`,
       anonHeaders
     ),
+    fetchAll<{ city: string | null }>(
+      `${supabaseUrl}/rest/v1/cafes?select=city&is_published=eq.true&city=not.is.null`,
+      serviceHeaders
+    ),
   ])
+
+  const cityData = cityRes.status === 'fulfilled' ? cityRes.value : []
+  if (cityRes.status === 'rejected') console.error('Sitemap city error:', cityRes.reason)
+  const citySlugs = [...new Set(cityData.map((row) => citySlug(String(row.city || '').trim())).filter(Boolean))]
 
   const blogData = blogRes.status === 'fulfilled' ? blogRes.value : []
 
@@ -102,5 +112,10 @@ export default defineEventHandler(async () => {
     lastmod: post.published_at || new Date().toISOString(),
   }))
 
-  return [...staticUrls, ...cafeUrls, ...blogUrls]
+  const cityUrls = [
+    { loc: '/bar-di', changefreq: 'weekly', priority: 0.8 },
+    ...citySlugs.map((slug) => ({ loc: `/bar-di/${slug}`, changefreq: 'weekly', priority: 0.9 })),
+  ]
+
+  return [...staticUrls, ...cityUrls, ...cafeUrls, ...blogUrls]
 })
